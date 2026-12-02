@@ -1,21 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminPanel, UserDetailModalContent } from './components/AdminPanel';
+import { AnimeCursor } from './components/AnimeCursor';
 import { UserAvatar } from './components/CommentsSection';
 import { PledgeModal, TriviaModal, TrueFalseModal } from './components/DynamicsModals';
 import {
-  AccesoView,
   ContaminantesView,
   DenunciarView,
   DinamicasView,
   EncuestaView,
   InicioView,
+  LoginView,
   MitosView,
   NivelesView,
+  PamaView,
+  PerfilView,
+  RegisterModalForm,
 } from './components/PublicViews';
 import { AVATAR_COLORS, loadAppState, STORAGE_KEY, todayLabel } from './data/defaultState';
 
 const PUBLIC_NAV = [
   { id: 'inicio', label: 'Inicio' },
+  { id: 'pama', label: 'PAMA' },
   { id: 'niveles', label: 'Niveles' },
   { id: 'contaminantes', label: 'Contaminantes' },
   { id: 'mitos', label: 'Mitos' },
@@ -34,11 +39,24 @@ const ADMIN_TABS = [
 
 export default function App() {
   const [state, setState] = useState(() => loadAppState());
-  const [activeView, setActiveView] = useState('inicio');
+  const [activeView, setActiveView] = useState('home');
+  const [activeSection, setActiveSection] = useState('inicio');
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [adminTab, setAdminTab] = useState('usuarios');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [reportPrefillLocation, setReportPrefillLocation] = useState('');
+  const [cursorFeedback, setCursorFeedback] = useState(null);
+  const cursorTimerRef = useRef(null);
+
+  const triggerCursorFeedback = (fb) => {
+    if (cursorTimerRef.current) clearTimeout(cursorTimerRef.current);
+    setCursorFeedback(fb);
+    cursorTimerRef.current = setTimeout(() => {
+      setCursorFeedback(null);
+    }, 2600);
+  };
 
   useEffect(() => {
     try {
@@ -47,6 +65,34 @@ export default function App() {
       // Ignore storage quota errors in prototype mode
     }
   }, [state]);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 420);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (activeView !== 'home') return;
+    const sectionIds = PUBLIC_NAV.map((n) => n.id);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0.05 }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [activeView]);
 
   const currentUser = state.users.find((u) => u.id === state.currentUserId) || null;
   const totalReportsCount =
@@ -61,14 +107,40 @@ export default function App() {
   };
 
   const navigateTo = (view) => {
-    if (view === 'admin' && (!currentUser || currentUser.role !== 'Administrador')) {
-      showToast('Solo el Administrador puede acceder al Panel Admin.', 'error');
-      setActiveView('acceso');
-    } else {
-      setActiveView(view);
-    }
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'admin') {
+      if (!currentUser || currentUser.role !== 'Administrador') {
+        showToast('Solo el Administrador puede acceder al Panel Admin.', 'error');
+        setActiveView('acceso');
+      } else {
+        setActiveView('admin');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (view === 'acceso') {
+      setActiveView('acceso');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (view === 'perfil') {
+      setActiveView(currentUser ? 'perfil' : 'acceso');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // One-page smooth scroll to section
+    setActiveView('home');
+    setActiveSection(view);
+    setTimeout(() => {
+      if (view === 'inicio') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        document.getElementById(view)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
   };
 
   const handleAddComment = (section, text) => {
@@ -93,9 +165,19 @@ export default function App() {
     showToast('Comentario publicado.', 'success');
   };
 
+  const handleEditComment = (id, newText) => {
+    setState((prev) => ({
+      ...prev,
+      comments: prev.comments.map((c) =>
+        c.id === id ? { ...c, text: newText, edited: true } : c
+      ),
+    }));
+    showToast('Comentario actualizado.', 'success');
+  };
+
   const handleDeleteComment = (id) => {
     setState((prev) => ({ ...prev, comments: prev.comments.filter((c) => c.id !== id) }));
-    showToast('Comentario retirado.');
+    showToast('Comentario eliminado.');
   };
 
   const handlePublishExperience = (community, text) => {
@@ -192,7 +274,7 @@ export default function App() {
       (u) => u.email.toLowerCase() === cleanEmail && u.password === password
     );
     if (!found) {
-      return showToast('Correo o contraseña incorrectos. Usa los botones Demo para probar.', 'error');
+      return showToast('Correo o contraseña incorrectos.', 'error');
     }
     if (found.role !== desiredRole) {
       return showToast(
@@ -205,6 +287,9 @@ export default function App() {
     if (found.role === 'Administrador') {
       setAdminTab('usuarios');
       navigateTo('admin');
+    } else {
+      setActiveView('perfil');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -239,11 +324,9 @@ export default function App() {
     setModal({
       title: 'Crear cuenta de Visitante',
       content: (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const fd = new FormData(e.currentTarget);
-            const email = String(fd.get('email')).trim().toLowerCase();
+        <RegisterModalForm
+          onShowToast={showToast}
+          onSubmit={({ name, community, email, password, avatarImage }) => {
             if (state.blockedEmails.includes(email)) {
               return showToast(
                 'Esta cuenta fue eliminada por riesgo y no puede volver a registrarse.',
@@ -255,15 +338,15 @@ export default function App() {
             }
             const newUser = {
               id: `u-${Date.now()}`,
-              name: String(fd.get('name')).trim(),
+              name,
               email,
-              password: String(fd.get('password')),
+              password,
               role: 'Visitante',
-              community: String(fd.get('community')).trim(),
+              community,
               status: 'Activo',
               riskReason: '',
               avatarColor: AVATAR_COLORS[state.users.length % AVATAR_COLORS.length],
-              avatarImage: '',
+              avatarImage: avatarImage || '',
               points: 0,
               pledges: [],
             };
@@ -280,29 +363,10 @@ export default function App() {
               },
             }));
             setModal(null);
+            setActiveView('perfil');
             showToast(`¡Bienvenido, ${newUser.name}!`, 'success');
           }}
-        >
-          <div className="auth-field-box">
-            <label htmlFor="reg-name">Nombre completo o apodo</label>
-            <input id="reg-name" name="name" type="text" className="input" required placeholder="Ej. Carlos Ríos" />
-          </div>
-          <div className="auth-field-box">
-            <label htmlFor="reg-community">Comunidad</label>
-            <input id="reg-community" name="community" type="text" className="input" required placeholder="Ej. Padre Cocha" />
-          </div>
-          <div className="auth-field-box">
-            <label htmlFor="reg-email">Correo</label>
-            <input id="reg-email" name="email" type="email" className="input" required placeholder="carlos@ejemplo.com" />
-          </div>
-          <div className="auth-field-box">
-            <label htmlFor="reg-pass">Contraseña</label>
-            <input id="reg-pass" name="password" type="password" className="input" required minLength={4} placeholder="Mínimo 4 caracteres" />
-          </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            Crear cuenta y entrar
-          </button>
-        </form>
+        />
       ),
     });
   };
@@ -357,6 +421,7 @@ export default function App() {
             currentPoints={currentUser.points || 0}
             onComplete={addPoints}
             onClose={() => setModal(null)}
+            onCursorFeedback={triggerCursorFeedback}
           />
         ),
       });
@@ -369,6 +434,7 @@ export default function App() {
             currentPoints={currentUser.points || 0}
             onComplete={addPoints}
             onClose={() => setModal(null)}
+            onCursorFeedback={triggerCursorFeedback}
           />
         ),
       });
@@ -479,7 +545,13 @@ export default function App() {
                   navigateTo('inicio');
                 }}
               >
-                <span className="brand-dot" aria-hidden="true" />
+                <span className="brand-logo-wrap">
+                  <img
+                    src="/assets/logo-nanay.jpg"
+                    alt="Logo SOS Río Nanay"
+                    className="brand-logo-img"
+                  />
+                </span>
                 <span>Nanay Vivo</span>
               </a>
               <span className="nav-divider" aria-hidden="true">
@@ -503,7 +575,9 @@ export default function App() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className={`nav-item ${activeView === item.id ? 'active' : ''}`}
+                      className={`nav-item ${
+                        activeView === 'home' && activeSection === item.id ? 'active' : ''
+                      }`}
                       onClick={(e) => {
                         e.preventDefault();
                         navigateTo(item.id);
@@ -539,12 +613,13 @@ export default function App() {
                   <button
                     type="button"
                     className="user-nav-chip"
-                    onClick={() => navigateTo('acceso')}
+                    title="Editar mi perfil"
+                    onClick={() => navigateTo('perfil')}
                   >
                     <UserAvatar user={currentUser} size={32} />
                     <span className="user-chip-info">
                       <span className="user-chip-name">{currentUser.name}</span>
-                      <span className="user-chip-role">{currentUser.role}</span>
+                      <span className="user-chip-role">Mi perfil • {currentUser.role}</span>
                     </span>
                   </button>
                 </>
@@ -611,65 +686,88 @@ export default function App() {
         </header>
       )}
 
-      <main className="main-container">
-        {activeView === 'inicio' ? (
-          <InicioView
-            hero={state.siteContent.hero}
-            totalReportsCount={totalReportsCount}
-            onNavigate={navigateTo}
-          />
-        ) : null}
-        {activeView === 'niveles' ? (
-          <NivelesView
-            points={state.siteContent.mercuryPoints}
-            comments={state.comments}
-            currentUser={currentUser}
-            onAddComment={handleAddComment}
-            onDeleteComment={handleDeleteComment}
-            onNavigate={navigateTo}
-          />
-        ) : null}
-        {activeView === 'contaminantes' ? (
-          <ContaminantesView contaminants={state.siteContent.contaminants} />
-        ) : null}
-        {activeView === 'mitos' ? (
-          <MitosView
-            myths={state.siteContent.myths}
-            comments={state.comments}
-            currentUser={currentUser}
-            onAddComment={handleAddComment}
-            onDeleteComment={handleDeleteComment}
-            onNavigate={navigateTo}
-          />
-        ) : null}
-        {activeView === 'dinamicas' ? (
-          <DinamicasView
-            siteContent={state.siteContent}
-            experiences={state.experiences}
-            currentUser={currentUser}
-            onOpenDynamic={handleOpenDynamic}
-            onPublishExperience={handlePublishExperience}
-            onDeleteExperience={handleDeleteExperience}
-            onNavigate={navigateTo}
-          />
-        ) : null}
-        {activeView === 'encuesta' ? (
-          <EncuestaView
-            questions={state.siteContent.surveyQuestions}
-            onSubmitSurvey={handleSubmitSurvey}
-          />
-        ) : null}
-        {activeView === 'denunciar' ? (
-          <DenunciarView onSubmitReport={handleSubmitReport} onShowToast={showToast} />
+      <main className={activeView === 'home' ? 'main-full' : 'main-container'}>
+        {activeView === 'home' ? (
+          <div className="onepage-flow">
+            <InicioView
+              hero={state.siteContent.hero}
+              mercuryPoints={state.siteContent.mercuryPoints}
+              reports={state.reports}
+              totalReportsCount={totalReportsCount}
+              onNavigate={navigateTo}
+              onReportZone={(zoneName) => {
+                setReportPrefillLocation(zoneName);
+                navigateTo('denunciar');
+                showToast(`Zona seleccionada para denuncia: ${zoneName}`);
+              }}
+              onShowToast={showToast}
+            />
+            <PamaView
+              pamaPrograms={state.siteContent.pamaPrograms || []}
+              onNavigate={navigateTo}
+            />
+            <NivelesView
+              points={state.siteContent.mercuryPoints}
+              comments={state.comments}
+              users={state.users}
+              currentUser={currentUser}
+              onAddComment={handleAddComment}
+              onEditComment={handleEditComment}
+              onDeleteComment={handleDeleteComment}
+              onNavigate={navigateTo}
+            />
+            <ContaminantesView contaminants={state.siteContent.contaminants} />
+            <MitosView
+              myths={state.siteContent.myths}
+              comments={state.comments}
+              users={state.users}
+              currentUser={currentUser}
+              onAddComment={handleAddComment}
+              onEditComment={handleEditComment}
+              onDeleteComment={handleDeleteComment}
+              onNavigate={navigateTo}
+              onCursorFeedback={triggerCursorFeedback}
+              onAwardPoints={(pts) => {
+                if (!currentUser) return;
+                setState((prev) => ({
+                  ...prev,
+                  users: prev.users.map((u) =>
+                    u.id === currentUser.id ? { ...u, points: (u.points || 0) + pts } : u
+                  ),
+                }));
+              }}
+            />
+            <DinamicasView
+              siteContent={state.siteContent}
+              experiences={state.experiences}
+              users={state.users}
+              currentUser={currentUser}
+              onOpenDynamic={handleOpenDynamic}
+              onPublishExperience={handlePublishExperience}
+              onDeleteExperience={handleDeleteExperience}
+              onNavigate={navigateTo}
+            />
+            <EncuestaView
+              questions={state.siteContent.surveyQuestions}
+              onSubmitSurvey={handleSubmitSurvey}
+            />
+            <DenunciarView
+              key={reportPrefillLocation || 'default'}
+              prefilledLocation={reportPrefillLocation}
+              onSubmitReport={handleSubmitReport}
+              onShowToast={showToast}
+            />
+          </div>
         ) : null}
         {activeView === 'acceso' ? (
-          <AccesoView
-            key={currentUser?.id || 'guest'}
+          <LoginView onLogin={handleLogin} onOpenRegister={openRegisterModal} />
+        ) : null}
+        {activeView === 'perfil' && currentUser ? (
+          <PerfilView
+            key={currentUser.id}
             currentUser={currentUser}
-            onLogin={handleLogin}
-            onLogout={handleLogout}
             onUpdateProfile={handleUpdateProfile}
-            onOpenRegister={openRegisterModal}
+            onLogout={handleLogout}
             onNavigate={navigateTo}
             onShowToast={showToast}
           />
@@ -692,8 +790,17 @@ export default function App() {
       <footer className="site-footer">
         <div className="footer-inner">
           <div className="footer-brand">
-            <strong>Nanay Vivo</strong> — Plataforma ciudadana por la defensa y monitoreo del río
-            Nanay (Loreto, Perú).
+            <span className="brand-logo-wrap" style={{ width: '34px', height: '34px' }}>
+              <img
+                src="/assets/logo-nanay.jpg"
+                alt="Logo SOS Río Nanay"
+                className="brand-logo-img"
+              />
+            </span>
+            <span>
+              <strong>Nanay Vivo — SOS Río Nanay</strong> · Plataforma ciudadana por el agua limpia
+              y la defensa de la cuenca del Nanay (Iquitos, Loreto).
+            </span>
           </div>
           <div className="footer-links">
             <a
@@ -760,6 +867,65 @@ export default function App() {
           </div>
         ))}
       </div>
+
+      {showScrollTop ? (
+        <button
+          type="button"
+          className="scroll-top-fab"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Subir arriba"
+        >
+          <span>↑</span>
+          <span>Subir</span>
+        </button>
+      ) : null}
+
+      {activeView !== 'admin' ? (
+        <nav className="mobile-floating-dock" aria-label="Accesos rápidos en celular">
+          <button
+            type="button"
+            className={`mobile-fab-pill ${activeView === 'home' && activeSection === 'inicio' ? 'active' : ''}`}
+            onClick={() => navigateTo('inicio')}
+          >
+            <span>🗺️</span>
+            <span>Mapa</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-fab-pill ${activeView === 'home' && activeSection === 'pama' ? 'active' : ''}`}
+            onClick={() => navigateTo('pama')}
+          >
+            <span>🌿</span>
+            <span>PAMA</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-fab-pill ${activeView === 'home' && activeSection === 'niveles' ? 'active' : ''}`}
+            onClick={() => navigateTo('niveles')}
+          >
+            <span>📊</span>
+            <span>Niveles</span>
+          </button>
+          <button
+            type="button"
+            className="mobile-fab-pill alert"
+            onClick={() => navigateTo('denunciar')}
+          >
+            <span>🚨</span>
+            <span>Denunciar</span>
+          </button>
+          <button
+            type="button"
+            className="mobile-fab-pill top"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Subir arriba"
+          >
+            <span>↑</span>
+          </button>
+        </nav>
+      ) : null}
+
+      <AnimeCursor feedback={cursorFeedback} />
     </div>
   );
 }

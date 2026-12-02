@@ -1,9 +1,16 @@
 import { useState } from 'react';
 
-export function TriviaModal({ questions, currentPoints, onComplete, onClose }) {
+export function TriviaModal({
+  questions,
+  currentPoints,
+  onComplete,
+  onClose,
+  onCursorFeedback,
+}) {
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
-  const [chosen, setChosen] = useState(null);
+  const [wrongIndices, setWrongIndices] = useState([]);
+  const [solved, setSolved] = useState(false);
 
   if (index >= questions.length) {
     return (
@@ -30,8 +37,28 @@ export function TriviaModal({ questions, currentPoints, onComplete, onClose }) {
   }
 
   const q = questions[index];
-  const answered = chosen !== null;
-  const isCorrect = answered && chosen === Number(q.answer);
+  const hasMistake = wrongIndices.length > 0;
+
+  const handleOptionClick = (idx) => {
+    if (solved || wrongIndices.includes(idx)) return;
+    if (idx === Number(q.answer)) {
+      const gained = hasMistake ? 5 : 10;
+      setScore((s) => s + gained);
+      setSolved(true);
+      onCursorFeedback?.({
+        gesture: 'love',
+        mode: 'success',
+        message: hasMistake ? `¡Bien corregido! +${gained} pts 💖` : `¡Exacto! +${gained} pts ✨`,
+      });
+    } else {
+      setWrongIndices((prev) => [...prev, idx]);
+      onCursorFeedback?.({
+        gesture: 'surprised',
+        mode: 'error',
+        message: '¡Casi! Corrige eligiendo otra opción 💡',
+      });
+    }
+  };
 
   return (
     <div>
@@ -41,20 +68,17 @@ export function TriviaModal({ questions, currentPoints, onComplete, onClose }) {
       <div>
         {q.options.map((opt, idx) => {
           let cls = 'quiz-option-btn';
-          if (answered) {
-            if (idx === Number(q.answer)) cls += ' correct';
-            else if (idx === chosen) cls += ' wrong';
-          }
+          const isWrong = wrongIndices.includes(idx);
+          if (solved && idx === Number(q.answer)) cls += ' correct';
+          else if (isWrong) cls += ' wrong';
+
           return (
             <button
               key={`${q.id}-${idx}`}
               type="button"
               className={cls}
-              disabled={answered}
-              onClick={() => {
-                setChosen(idx);
-                if (idx === Number(q.answer)) setScore((s) => s + 10);
-              }}
+              disabled={solved || isWrong}
+              onClick={() => handleOptionClick(idx)}
             >
               {opt}
             </button>
@@ -62,25 +86,30 @@ export function TriviaModal({ questions, currentPoints, onComplete, onClose }) {
         })}
       </div>
 
-      {answered ? (
+      {!solved && hasMistake ? (
+        <div className="retry-hint-box">
+          <strong>🌸 Nana-chan te ayuda:</strong> Esa no era. ¡Haz clic en otra opción para
+          corregir tu respuesta!
+        </div>
+      ) : null}
+
+      {solved ? (
         <div style={{ marginTop: '12px', fontSize: '0.92rem' }}>
-          <div
-            className={`badge ${isCorrect ? 'badge-Activo' : 'badge-Riesgo'}`}
-            style={{ marginBottom: '6px' }}
-          >
-            {isCorrect ? '¡Correcto! +10 puntos' : 'Respuesta incorrecta'}
+          <div className="badge badge-Activo" style={{ marginBottom: '6px' }}>
+            {hasMistake ? '¡Corregido! +5 puntos' : '¡Correcto a la primera! +10 puntos'}
           </div>
           <div>{q.explanation}</div>
         </div>
       ) : null}
 
       <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-        {answered ? (
+        {solved ? (
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              setChosen(null);
+              setWrongIndices([]);
+              setSolved(false);
               setIndex((i) => i + 1);
             }}
           >
@@ -92,10 +121,17 @@ export function TriviaModal({ questions, currentPoints, onComplete, onClose }) {
   );
 }
 
-export function TrueFalseModal({ items, currentPoints, onComplete, onClose }) {
+export function TrueFalseModal({
+  items,
+  currentPoints,
+  onComplete,
+  onClose,
+  onCursorFeedback,
+}) {
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
-  const [choice, setChoice] = useState(null);
+  const [wrongChoices, setWrongChoices] = useState([]);
+  const [solved, setSolved] = useState(false);
 
   if (idx >= items.length) {
     return (
@@ -121,15 +157,33 @@ export function TrueFalseModal({ items, currentPoints, onComplete, onClose }) {
   }
 
   const item = items[idx];
-  const answered = choice !== null;
-  const ok = answered && choice === Boolean(item.isTrue);
+  const hasMistake = wrongChoices.length > 0;
+
+  const handleChoice = (val) => {
+    if (solved || wrongChoices.includes(val)) return;
+    if (val === Boolean(item.isTrue)) {
+      const gained = hasMistake ? 5 : 10;
+      setScore((s) => s + gained);
+      setSolved(true);
+      onCursorFeedback?.({
+        gesture: 'wink',
+        mode: 'success',
+        message: hasMistake ? `¡Corregido! +${gained} pts 😉` : `¡Correcto! +${gained} pts ✨`,
+      });
+    } else {
+      setWrongChoices((prev) => [...prev, val]);
+      onCursorFeedback?.({
+        gesture: 'surprised',
+        mode: 'error',
+        message: '¡Ups! Corrige tocando la otra opción 💡',
+      });
+    }
+  };
 
   const getBtnClass = (val) => {
     let cls = 'quiz-option-btn';
-    if (answered) {
-      if (val === Boolean(item.isTrue)) cls += ' correct';
-      else if (val === choice) cls += ' wrong';
-    }
+    if (solved && val === Boolean(item.isTrue)) cls += ' correct';
+    else if (wrongChoices.includes(val)) cls += ' wrong';
     return cls;
   };
 
@@ -143,11 +197,8 @@ export function TrueFalseModal({ items, currentPoints, onComplete, onClose }) {
           type="button"
           className={getBtnClass(true)}
           style={{ textAlign: 'center' }}
-          disabled={answered}
-          onClick={() => {
-            setChoice(true);
-            if (Boolean(item.isTrue) === true) setScore((s) => s + 10);
-          }}
+          disabled={solved || wrongChoices.includes(true)}
+          onClick={() => handleChoice(true)}
         >
           Verdadero
         </button>
@@ -155,35 +206,37 @@ export function TrueFalseModal({ items, currentPoints, onComplete, onClose }) {
           type="button"
           className={getBtnClass(false)}
           style={{ textAlign: 'center' }}
-          disabled={answered}
-          onClick={() => {
-            setChoice(false);
-            if (Boolean(item.isTrue) === false) setScore((s) => s + 10);
-          }}
+          disabled={solved || wrongChoices.includes(false)}
+          onClick={() => handleChoice(false)}
         >
           Falso
         </button>
       </div>
 
-      {answered ? (
+      {!solved && hasMistake ? (
+        <div className="retry-hint-box">
+          <strong>🌸 Nana-chan te avisa:</strong> Intenta corregirlo seleccionando la otra
+          respuesta.
+        </div>
+      ) : null}
+
+      {solved ? (
         <div style={{ marginTop: '12px', fontSize: '0.92rem' }}>
-          <div
-            className={`badge ${ok ? 'badge-Activo' : 'badge-Riesgo'}`}
-            style={{ marginBottom: '6px' }}
-          >
-            {ok ? '¡Correcto! +10 puntos' : 'Incorrecto'}
+          <div className="badge badge-Activo" style={{ marginBottom: '6px' }}>
+            {hasMistake ? '¡Corregido! +5 puntos' : '¡Correcto! +10 puntos'}
           </div>
           <div>{item.explanation}</div>
         </div>
       ) : null}
 
       <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-        {answered ? (
+        {solved ? (
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              setChoice(null);
+              setWrongChoices([]);
+              setSolved(false);
               setIdx((i) => i + 1);
             }}
           >

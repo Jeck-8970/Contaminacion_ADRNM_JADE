@@ -230,6 +230,48 @@ export const DEFAULT_STATE = {
         counts: { Mucho: 46, Poco: 69, Nada: 18 },
       },
     ],
+    pamaPrograms: [
+      {
+        id: 'pama-1',
+        axis: 'Prevención en fuente',
+        title: 'Control de dragas, mercurio e hidrocarburos',
+        measure:
+          'Vigilancia georreferenciada en el Alto Nanay y registro ciudadano de alertas sin exposición de identidad.',
+        indicator: 'Denuncias anónimas atendidas y puntos críticos vigilados',
+        status: 'Prioritario',
+        targetSection: 'denunciar',
+      },
+      {
+        id: 'pama-2',
+        axis: 'Monitoreo ambiental',
+        title: 'Vigilancia de calidad del agua, peces y sedimento',
+        measure:
+          'Medición periódica de mercurio (mg/kg) en Bocatoma, Zona de Pesca y Zona Minera para proteger el agua potable.',
+        indicator: 'Muestras evaluadas bajo umbral < 0,5 mg/kg',
+        status: 'En ejecución',
+        targetSection: 'niveles',
+      },
+      {
+        id: 'pama-3',
+        axis: 'Mitigación sanitaria',
+        title: 'Orientación alimentaria y prevención en comunidades',
+        measure:
+          'Difusión de mitos y verdades sobre el mercurio, consumo seguro de especies pequeñas y cuidado materno-infantil.',
+        indicator: 'Familias informadas sobre consumo seguro',
+        status: 'Vigilancia activa',
+        targetSection: 'mitos',
+      },
+      {
+        id: 'pama-4',
+        axis: 'Participación ciudadana',
+        title: 'Educación ambiental, encuesta y compromiso verde',
+        measure:
+          'Evaluación participativa mediante encuesta ciudadana, dinámicas educativas y testimonios comunitarios.',
+        indicator: 'Participantes activos y compromisos verdes asumidos',
+        status: 'En ejecución',
+        targetSection: 'dinamicas',
+      },
+    ],
   },
   users: [
     {

@@ -168,7 +168,7 @@ export function AdminPanel({
   }
 
   if (adminTab === 'contenido') {
-    const { hero, mercuryPoints, contaminants, myths } = siteContent;
+    const { hero, mercuryPoints, contaminants, myths, pamaPrograms = [] } = siteContent;
     return (
       <section className="page-view active" aria-labelledby="admin-title">
         <h1 id="admin-title" className="page-title">
@@ -501,6 +501,105 @@ export function AdminPanel({
             </form>
           ))}
         </div>
+
+        <div className="admin-editor-section">
+          <div className="box-header-row">
+            <h3>Programas y metas PAMA Río Nanay</h3>
+            <button
+              type="button"
+              className="btn btn-purple btn-sm"
+              onClick={() =>
+                updateSiteContent((sc) => ({
+                  ...sc,
+                  pamaPrograms: [
+                    ...(sc.pamaPrograms || []),
+                    {
+                      id: `pama-${Date.now()}`,
+                      axis: 'Gestión ambiental',
+                      title: 'Nueva medida PAMA',
+                      measure: 'Descripción de la acción de prevención o mitigación.',
+                      indicator: 'Indicador de cumplimiento',
+                      status: 'En ejecución',
+                      targetSection: 'niveles',
+                    },
+                  ],
+                }))
+              }
+            >
+              + Agregar medida PAMA
+            </button>
+          </div>
+          {pamaPrograms.map((p, idx) => (
+            <form
+              key={p.id}
+              className="admin-item-card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                updateSiteContent((sc) => ({
+                  ...sc,
+                  pamaPrograms: (sc.pamaPrograms || []).map((item, i) =>
+                    i === idx
+                      ? {
+                          ...item,
+                          axis: String(fd.get('axis')).trim(),
+                          title: String(fd.get('title')).trim(),
+                          measure: String(fd.get('measure')).trim(),
+                          indicator: String(fd.get('indicator')).trim(),
+                          status: String(fd.get('status')),
+                        }
+                      : item
+                  ),
+                }));
+                onShowToast('Medida PAMA actualizada.', 'success');
+              }}
+            >
+              <div className="admin-form-grid">
+                <div>
+                  <label>Eje PAMA</label>
+                  <input className="input" name="axis" defaultValue={p.axis} required />
+                </div>
+                <div>
+                  <label>Programa / Medida</label>
+                  <input className="input" name="title" defaultValue={p.title} required />
+                </div>
+                <div>
+                  <label>Estado</label>
+                  <select className="select" name="status" defaultValue={p.status}>
+                    <option>Prioritario</option>
+                    <option>En ejecución</option>
+                    <option>Vigilancia activa</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Indicador</label>
+                  <input className="input" name="indicator" defaultValue={p.indicator} required />
+                </div>
+              </div>
+              <div style={{ marginBottom: '10px' }}>
+                <label>Descripción de la medida</label>
+                <input className="input" name="measure" defaultValue={p.measure} required />
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-soft btn-sm"
+                  onClick={() =>
+                    updateSiteContent((sc) => ({
+                      ...sc,
+                      pamaPrograms: (sc.pamaPrograms || []).filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  Eliminar
+                </button>
+              </div>
+            </form>
+          ))}
+        </div>
       </section>
     );
   }
@@ -770,6 +869,105 @@ export function AdminPanel({
                     updateSiteContent((sc) => ({
                       ...sc,
                       surveyQuestions: sc.surveyQuestions.filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  Eliminar
+                </button>
+              </div>
+            </form>
+          ))}
+        </div>
+
+        <div className="admin-editor-section">
+          <div className="box-header-row">
+            <h3>Programas y metas PAMA Río Nanay</h3>
+            <button
+              type="button"
+              className="btn btn-purple btn-sm"
+              onClick={() =>
+                updateSiteContent((sc) => ({
+                  ...sc,
+                  pamaPrograms: [
+                    ...(sc.pamaPrograms || []),
+                    {
+                      id: `pama-${Date.now()}`,
+                      axis: 'Gestión ambiental',
+                      title: 'Nueva medida PAMA',
+                      measure: 'Descripción de la acción de prevención o mitigación.',
+                      indicator: 'Indicador de cumplimiento',
+                      status: 'En ejecución',
+                      targetSection: 'niveles',
+                    },
+                  ],
+                }))
+              }
+            >
+              + Agregar medida PAMA
+            </button>
+          </div>
+          {pamaPrograms.map((p, idx) => (
+            <form
+              key={p.id}
+              className="admin-item-card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                updateSiteContent((sc) => ({
+                  ...sc,
+                  pamaPrograms: (sc.pamaPrograms || []).map((item, i) =>
+                    i === idx
+                      ? {
+                          ...item,
+                          axis: String(fd.get('axis')).trim(),
+                          title: String(fd.get('title')).trim(),
+                          measure: String(fd.get('measure')).trim(),
+                          indicator: String(fd.get('indicator')).trim(),
+                          status: String(fd.get('status')),
+                        }
+                      : item
+                  ),
+                }));
+                onShowToast('Medida PAMA actualizada.', 'success');
+              }}
+            >
+              <div className="admin-form-grid">
+                <div>
+                  <label>Eje PAMA</label>
+                  <input className="input" name="axis" defaultValue={p.axis} required />
+                </div>
+                <div>
+                  <label>Programa / Medida</label>
+                  <input className="input" name="title" defaultValue={p.title} required />
+                </div>
+                <div>
+                  <label>Estado</label>
+                  <select className="select" name="status" defaultValue={p.status}>
+                    <option>Prioritario</option>
+                    <option>En ejecución</option>
+                    <option>Vigilancia activa</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Indicador</label>
+                  <input className="input" name="indicator" defaultValue={p.indicator} required />
+                </div>
+              </div>
+              <div style={{ marginBottom: '10px' }}>
+                <label>Descripción de la medida</label>
+                <input className="input" name="measure" defaultValue={p.measure} required />
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-soft btn-sm"
+                  onClick={() =>
+                    updateSiteContent((sc) => ({
+                      ...sc,
+                      pamaPrograms: (sc.pamaPrograms || []).filter((_, i) => i !== idx),
                     }))
                   }
                 >

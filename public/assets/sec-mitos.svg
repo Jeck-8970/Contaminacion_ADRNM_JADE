@@ -1,0 +1,50 @@
+<svg width="480" height="360" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgM" x1="0" y1="0" x2="480" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ECFDF5"/>
+      <stop offset="50%" stop-color="#F0F9FF"/>
+      <stop offset="100%" stop-color="#FFF1F2"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" rx="28" fill="url(#bgM)"/>
+  <circle cx="96" cy="276" r="56" fill="#D1FAE5" opacity="0.7"/>
+  <circle cx="386" cy="96" r="46" fill="#FCE7F3" opacity="0.75"/>
+
+  <!-- Left card: Cute Myth Kettle (boiling doesn't remove mercury) -->
+  <g transform="translate(56 88)">
+    <rect width="164" height="184" rx="26" fill="#FFF1F2" stroke="#FECDD3" stroke-width="3"/>
+    <!-- Steam puffs -->
+    <path d="M62 46 Q56 34 66 26" stroke="#FDA4AF" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M84 42 Q78 28 88 20" stroke="#FDA4AF" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M104 48 Q100 36 108 28" stroke="#FDA4AF" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Cute pot -->
+    <rect x="44" y="64" width="76" height="58" rx="18" fill="#FDA4AF" stroke="#9F1239" stroke-width="2.5"/>
+    <path d="M34 78 H44 M120 78 H130" stroke="#9F1239" stroke-width="3" stroke-linecap="round"/>
+    <rect x="52" y="54" width="60" height="12" rx="6" fill="#FB7185" stroke="#9F1239" stroke-width="2.2"/>
+    <circle cx="70" cy="92" r="3" fill="#881337"/>
+    <circle cx="94" cy="92" r="3" fill="#881337"/>
+    <path d="M77 100 Q82 96 87 100" stroke="#881337" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Cute red cross badge -->
+    <circle cx="132" cy="144" r="18" fill="#FEE2E2" stroke="#EF4444" stroke-width="2.5"/>
+    <path d="M125 137 L139 151 M139 137 L125 151" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right card: Cute Truth Magnifying Glass & Happy Fish -->
+  <g transform="translate(256 88)">
+    <rect width="168" height="184" rx="26" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="3"/>
+    <circle cx="80" cy="86" r="44" fill="#FFFFFF" stroke="#059669" stroke-width="3.5"/>
+    <path d="M111 118 L134 142" stroke="#059669" stroke-width="8" stroke-linecap="round"/>
+    <!-- Happy little fish inside lens -->
+    <ellipse cx="77" cy="86" rx="21" ry="14" fill="#34D399" stroke="#065F46" stroke-width="2.2"/>
+    <path d="M96 86 L109 76 L109 96 Z" fill="#6EE7B7" stroke="#065F46" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="68" cy="83" r="2.6" fill="#064E3B"/>
+    <path d="M69 90 Q74 94 79 90" stroke="#064E3B" stroke-width="2" stroke-linecap="round"/>
+    <!-- Cute green checkmark badge -->
+    <circle cx="134" cy="40" r="18" fill="#D1FAE5" stroke="#10B981" stroke-width="2.5"/>
+    <path d="M126 40 L132 46 L143 34" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Cute sparkles -->
+  <path d="M238 56 L242 66 L252 70 L242 74 L238 84 L234 74 L224 70 L234 66 Z" fill="#FBBF24"/>
+  <circle cx="240" cy="296" r="6" fill="#7DD3FC"/>
+</svg>
